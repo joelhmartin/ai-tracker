@@ -1,0 +1,16 @@
+# Environment
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Database
+app.db
+
+# Migrations (if you want to regenerate them in each env)
+# migrations/
+
+# IDE / OS
+.vscode/
+.DS_Store

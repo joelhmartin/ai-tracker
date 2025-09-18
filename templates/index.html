@@ -1,0 +1,112 @@
+{% extends "base.html" %} {% block title %}Dashboard - AI Mentions Tracker{% endblock %} {% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+  <h1 class="h2">Dashboard</h1>
+  <div class="btn-toolbar mb-2 mb-md-0">
+    <button type="button" class="btn btn-primary" id="run-now-btn">
+      <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+      <i class="bi bi-play-circle-fill"></i> Run Now
+    </button>
+  </div>
+</div>
+
+{% if not prompts or not brands %}
+<div class="alert alert-warning">
+  Please <a href="{{ url_for('main.manage_prompts') }}">add at least one prompt</a> and
+  <a href="{{ url_for('main.manage_brands') }}">one brand</a> to get started.
+</div>
+{% else %}
+
+<!-- Latest Run Results -->
+<h3 class="h4">Latest Run Results</h3>
+<p class="text-muted">
+  {% if last_run_timestamp %} Showing results from run at: {{ last_run_timestamp.strftime('%Y-%m-%d %H:%M:%S') }} UTC {%
+  else %} No data available. Click "Run Now" to fetch the first results. {% endif %}
+</p>
+
+<div class="table-responsive">
+  <table class="table table-bordered table-hover">
+    <thead class="table-light">
+      <tr>
+        <th scope="col">Prompt</th>
+        {% for brand in brands %}
+        <th scope="col" class="text-center">{{ brand.name }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for prompt in prompts %}
+      <tr>
+        <td>{{ prompt.text }}</td>
+        {% for brand in brands %} {% set result = results_map.get((prompt.id, brand.id)) %}
+        <td class="text-center">
+          {% if result %} {% if result.mentioned %}
+          <span
+            class="badge bg-success"
+            data-bs-toggle="modal"
+            data-bs-target="#responseModal"
+            data-response-text="{{ result.response_text }}"
+            style="cursor: pointer"
+          >
+            <i class="bi bi-check-circle-fill"></i> Mentioned
+          </span>
+          {% else %}
+          <span
+            class="badge bg-secondary"
+            data-bs-toggle="modal"
+            data-bs-target="#responseModal"
+            data-response-text="{{ result.response_text }}"
+            style="cursor: pointer"
+          >
+            <i class="bi bi-x-circle"></i> Not Mentioned
+          </span>
+          {% endif %} {% else %}
+          <span class="badge bg-light text-dark">-</span>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Historical Chart -->
+<div class="mt-5">
+  <h3 class="h4">Mention Trends</h3>
+  <p class="text-muted">Percentage of prompts where a brand is mentioned over time.</p>
+  <canvas id="mentionsChart"></canvas>
+</div>
+
+{% endif %}
+
+<!-- Modal for Response Text -->
+<div class="modal fade" id="responseModal" tabindex="-1" aria-labelledby="responseModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="responseModalLabel">Full AI Response</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <pre id="modal-response-content" style="white-space: pre-wrap"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const responseModal = document.getElementById("responseModal");
+    responseModal.addEventListener("show.bs.modal", function (event) {
+      const button = event.relatedTarget;
+      const responseText = button.getAttribute("data-response-text");
+      const modalBody = responseModal.querySelector("#modal-response-content");
+      modalBody.textContent = responseText;
+    });
+  });
+</script>
+{% endblock %}
